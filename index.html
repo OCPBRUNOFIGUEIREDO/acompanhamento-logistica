@@ -1321,6 +1321,9 @@ async function montaPPT(){
   }).flat();
   s.addText([{ text:`Das ${rg.ven.length} ações vencidas que deveriam estar concluídas:\n`, options:{ bold:true, fontSize:12, color:C.head } }].concat(blocos),
     { x:0.4, y:4.85, w:8.6, h:2.15, fontFace:F, fontSize:8, valign:"top", paraSpaceAfter:1 });
+  // nota (30/11/2026, pedido do Renato via Bruno): % de concluídas não é o progresso realizado
+  s.addText(`Concluídas: ${co} de ${tot} ações com status Concluído (${pct(co,tot)}). O progresso realizado (${rg.rea.toFixed(2).replace(".",",")}%, no slide Realizado × Esperado) é outra medida: a média do % de cada ação, que conta também o avanço das que estão em andamento.`,
+    { x:0.4, y:7.0, w:6.1, h:0.42, fontFace:F, fontSize:8, color:C.gry, margin:0, valign:"middle" });
   rod(s);
 
   // 3. vencidas vs. baseline: aging por processo + diagnóstico
@@ -1386,7 +1389,8 @@ async function montaPPT(){
     }));
     rows.push([H("TOTAL", { align:"left", fontSize:fs, margin:mg }), ...[tot, p1(rg.rea/100), p1(rg.esp/100), rg.ven.length, vence7.length].map(t => H(String(t), { fontSize:fs, margin:mg }))]);
     s.addTable(rows, { x:0.4, y:2.35, w:12.5, colW:[4.7,1.4,1.6,1.6,1.6,1.6], rowH:hl, border:{ type:"solid", color:"E2E8F0", pt:0.5 } });
-    s.addText(`Médias simples das ${rg.n} ações com duração na baseline. Realizado em verde: igual ou acima do esperado; em vermelho: abaixo. “Vencem em 7 dias”: fim da baseline nos 7 dias seguintes a ${refBR}, sem bloqueadas.`, { x:0.4, y:7.02, w:6.8, h:0.38, fontFace:F, fontSize:8, color:C.gry, margin:0, valign:"middle" });
+    // nota ampliada em 30/11/2026 (pedido do Renato via Bruno): realizado não é o % de concluídas
+    s.addText(`Realizado = média do % Progresso das ${rg.n} ações com duração na baseline (as em andamento contam pelo % lançado); não é o % de concluídas do Panorama (${pct(co,tot)}). Verde: igual ou acima do esperado; vermelho: abaixo. “Vencem em 7 dias”: fim da baseline nos 7 dias seguintes a ${refBR}, sem bloqueadas.`, { x:0.4, y:6.9, w:6.1, h:0.52, fontFace:F, fontSize:8, color:C.gry, margin:0, valign:"middle" });
     rod(s);
   }
 
