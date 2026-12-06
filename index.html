@@ -1320,7 +1320,8 @@ async function montaPPT(){
   const crit = rg.ini.filter(a => /^Crítico/.test(a.imp||""));
   s.addShape(p.ShapeType.rect, { x:9.2, y:3.7, w:3.9, h:1.6, fill:{ color:"FDF0F2" }, line:{ color:C.red, width:1 } });
   s.addText([{ text:"Críticas que deveriam ter iniciado: " + crit.length + "\n", options:{ bold:true, fontSize:11, color:C.txt } }]
-    .concat(crit.slice(0,6).map(a => ({ text:"• " + a.at + " " + a.nome.slice(0,60) + (a.nome.length>60?"…":"") + "\n", options:{ fontSize:8.5, color:C.txt } }))),
+    .concat(crit.slice(0,6).map(a => ({ text:"• " + a.at + " " + a.nome.slice(0,60) + (a.nome.length>60?"…":"") + "\n", options:{ fontSize:8.5, color:C.txt } })))
+    .concat(crit.length > 6 ? [{ text:"• e mais " + (crit.length - 6) + " (lista completa no slide de inícios atrasados)\n", options:{ fontSize:8.5, italic:true, color:C.gry } }] : []),
     { x:9.3, y:3.75, w:3.7, h:1.5, fontFace:F, valign:"top" });
   // rodapé: o que está vencido, por processo
   const blocos = procV.map(pn => {
@@ -1347,7 +1348,9 @@ async function montaPPT(){
   kpi(s, 2.95, 1.55, 2.4, nAg[0], "até 15 dias · " + pct(nAg[0], rg.ven.length), C.ora);
   kpi(s, 5.5, 1.55, 2.4, nAg[1], "de 16 a 30 dias · " + pct(nAg[1], rg.ven.length), C.gry);
   kpi(s, 8.05, 1.55, 2.4, nAg[2], "mais de 30 dias · " + pct(nAg[2], rg.ven.length), C.yel);
-  const pv = processosVencidos(rg).filter(pn => rg.ven.some(a => a.proc===pn));
+  // mesma ordem do slide Panorama (06/12/2026): só vencidas, desempate bloqueadas — o top 5 dos dois slides é o mesmo
+  const nVp = pn => rg.ven.filter(a => a.proc===pn).length, nBp = pn => rg.blo.filter(a => a.proc===pn).length;
+  const pv = processosVencidos(rg).filter(pn => nVp(pn) > 0).sort((x, y) => nVp(y) - nVp(x) || nBp(y) - nBp(x));
   const top = pv.slice(0, 5), resto = pv.slice(5);
   const linA = (nome, sub, vs) => [T(nome + (sub ? "\n" + sub : ""), { bold:true }),
     T(vs.filter(a => ag(a)===0).length || "–", { align:"center", fill:{ color:"E3F2F3" } }),
