@@ -1296,11 +1296,19 @@ async function montaPPT(){
   s.addTable([[H("Janela", Object.assign({ align:"left" }, hJ)), ...["Total","Concl.","Em and.","Não inic.","Bloq.","Alto/Crít*"].map(t => H(t, hJ))]].concat(linhasJ), { x:4.5, y:2.5, w:4.6, colW:[1.12,0.48,0.52,0.6,0.66,0.46,0.76], rowH:0.34, border:{ type:"solid", color:"D5DCE4", pt:0.5 }, fill:{ color:"F6F9FB" } });
   s.addText("* criticidade, não soma com os status", { x:4.5, y:4.56, w:4.6, h:0.22, fontFace:F, fontSize:8, color:C.gry, margin:0 });
   // vencidas por processo (esquerda)
-  const procV = processosVencidos(rg).slice(0, 5);
-  s.addText("VENCIDAS POR PROCESSO", { x:0.4, y:2.47, w:4, h:0.3, fontFace:F, fontSize:12, bold:true, color:C.head });
+  // top 5 + "Demais" (06/12/2026): tabela e texto do rodapé usam o MESMO recorte
+  // e fecham a conta do cartão (Ativ. = total da FT, Venc. = vencidas, Bloq. = bloqueadas vencidas) — quem soma tem de chegar no total
+  const procV = processosVencidos(rg).filter(pn => rg.ven.some(a => a.proc===pn)).slice(0, 5);
+  const nV = pn => rg.ven.filter(a => a.proc===pn).length, nB = pn => rg.blo.filter(a => a.proc===pn).length, nA = pn => rg.base.filter(a => a.proc===pn).length;
+  const sumT = f => procV.reduce((s2, pn) => s2 + f(pn), 0);
+  const dA = tot - sumT(nA), dV = rg.ven.length - sumT(nV), dB = rg.blo.length - sumT(nB), dN = nProc - procV.length;
+  const dPV = new Set(rg.ven.filter(a => !procV.includes(a.proc)).map(a => a.proc)).size;
+  s.addText(`VENCIDAS POR PROCESSO · TOP ${procV.length}`, { x:0.4, y:2.47, w:4, h:0.3, fontFace:F, fontSize:12, bold:true, color:C.head });
   s.addTable([[H("Processo",{align:"left"}),H("Ativ."),H("Venc."),H("Bloq.")]].concat(procV.map(pn => [
-    T(pn), T(rg.base.filter(a => a.proc===pn).length,{align:"center"}), T(rg.ven.filter(a => a.proc===pn).length,{align:"center",bold:true,color:C.red}), T(rg.blo.filter(a => a.proc===pn).length,{align:"center"})
-  ])), { x:0.4, y:2.8, w:4.0, colW:[2.2,0.55,0.65,0.6], rowH:0.27, fontSize:8.5, border:{ type:"solid", color:"D5DCE4", pt:0.5 } });
+    T(pn), T(nA(pn),{align:"center"}), T(nV(pn),{align:"center",bold:true,color:C.red}), T(nB(pn),{align:"center"})
+  ])).concat(dN > 0 ? [[T(`Demais processos (${dN})`,{italic:true,color:C.gry}), T(dA,{align:"center",color:C.gry}), T(dV,{align:"center",bold:true,color:C.gry}), T(dB,{align:"center",color:C.gry})]] : [])
+    .concat([[H("Total",{align:"left"}), H(tot), H(rg.ven.length), H(rg.blo.length)]]),
+    { x:0.4, y:2.8, w:4.0, colW:[2.2,0.55,0.65,0.6], rowH:0.25, fontSize:8.5, border:{ type:"solid", color:"D5DCE4", pt:0.5 } });
   // inícios atrasados por criticidade (direita)
   s.addText(`Início planejado até ${refBR} e status Não Iniciado (${rg.ini.length})`, { x:9.2, y:2.45, w:3.9, h:0.3, fontFace:F, fontSize:10, color:C.txt });
   [["Crítico","7B0D1E"],["Alto","C00000"],["Médio","F2B705"],["Baixo","00A04A"]].forEach((c, k) => {
@@ -1314,12 +1322,12 @@ async function montaPPT(){
     .concat(crit.slice(0,6).map(a => ({ text:"• " + a.at + " " + a.nome.slice(0,60) + (a.nome.length>60?"…":"") + "\n", options:{ fontSize:8.5, color:C.txt } }))),
     { x:9.3, y:3.75, w:3.7, h:1.5, fontFace:F, valign:"top" });
   // rodapé: o que está vencido, por processo
-  const blocos = processosVencidos(rg).filter(pn => rg.ven.some(a => a.proc===pn)).slice(0, 6).map(pn => {
+  const blocos = procV.map(pn => {
     const vs = rg.ven.filter(a => a.proc===pn), nd = (notaDe("p", pn)||{dados:{}}).dados.diag;
     return [{ text: pn + ": " + vs.length + " vencida(s). ", options:{ bold:true, color:C.head } },
             { text: (nd ? nd : vs.slice(0,2).map(a => a.at + " " + a.nome.slice(0,55) + (a.nome.length>55?"…":"")).join("; ") + (vs.length>2 ? "; e mais " + (vs.length-2) : "")) + "\n", options:{ color:C.txt } }];
-  }).flat();
-  s.addText([{ text:`Das ${rg.ven.length} ações vencidas que deveriam estar concluídas:\n`, options:{ bold:true, fontSize:12, color:C.head } }].concat(blocos),
+  }).flat().concat(dV > 0 ? [{ text:`Demais processos: ${dV} vencida(s), em ${dPV} processo(s).\n`, options:{ bold:true, color:C.gry } }] : []);
+  s.addText([{ text:`Das ${rg.ven.length} ações vencidas que deveriam estar concluídas (top ${procV.length} processos + demais):\n`, options:{ bold:true, fontSize:12, color:C.head } }].concat(blocos),
     { x:0.4, y:4.85, w:8.6, h:2.15, fontFace:F, fontSize:8, valign:"top", paraSpaceAfter:1 });
   // nota (30/11/2026, pedido do Renato via Bruno): % de concluídas não é o progresso realizado
   s.addText(`Concluídas: ${co} de ${tot} ações com status Concluído (${pct(co,tot)}). O progresso realizado (${rg.rea.toFixed(2).replace(".",",")}%, no slide Realizado × Esperado) é outra medida: a média do % de cada ação, que conta também o avanço das que estão em andamento.`,
